@@ -46,6 +46,7 @@ describe("autoblogwriter normalization", () => {
     const summary = __testables.toSummary(post as never);
     expect(summary.slug).toBe("programmatic-seo-nextjs");
     expect(summary.readingTime).toBe(8);
+    expect(summary.updatedDate).toBe("2026-03-02T00:00:00.000Z");
     expect(summary.tags).toEqual(["SEO", "Next.js"]);
 
     const detail = __testables.toDetail(post as never);

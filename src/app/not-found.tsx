@@ -1,19 +1,28 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+
+import { TopicLinks } from "@/components/topic-links";
+
+export const metadata: Metadata = {
+  title: "Page not found",
+  description: "This page does not exist or has moved.",
+};
 
 export default function NotFound() {
   return (
-    <main className="mx-auto flex min-h-[70vh] w-full max-w-3xl flex-col items-start justify-center px-4 sm:px-8">
-      <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#754f17]">404</p>
-      <h1 className="mt-2 text-4xl text-[#19140d]">Article not found</h1>
-      <p className="mt-3 max-w-xl text-[#4b4338]">
-        The post you requested is missing or no longer published.
+    <main className="ghd-shell flex min-h-[60svh] flex-col items-start justify-center py-16">
+      <p className="ghd-eyebrow">404</p>
+      <h1 className="ghd-title mt-5">Page not found</h1>
+      <p className="mt-4 max-w-xl leading-relaxed text-muted sm:text-lg">
+        This page does not exist, or it has moved or been removed. Try the blog, or start with a
+        topic.
       </p>
-      <Link
-        href="/blog"
-        className="mt-6 rounded-md border border-[#2d2214] bg-[#1f170f] px-4 py-2 text-sm font-semibold text-[#f9efe3]"
-      >
-        Back to blog
+      <Link href="/blog" className="ghd-button mt-8">
+        Browse all guides
       </Link>
+      <nav aria-label="Topics" className="mt-8 w-full border-t border-line sm:pt-3">
+        <TopicLinks />
+      </nav>
     </main>
   );
 }

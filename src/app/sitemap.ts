@@ -1,20 +1,31 @@
 import type { MetadataRoute } from "next";
 
-import { generateBlogSitemap } from "@autoblogwriter/sdk/next";
+import { topics } from "@/content/topics";
+import { getAllPosts } from "@/lib/autoblogwriter";
+import { absoluteUrl } from "@/lib/seo";
+import { site } from "@/lib/site";
+import { getModifiedDate } from "@/lib/structured-data";
 
-import { getPosts } from "@/lib/autoblogwriter";
-import { getSiteUrl } from "@/lib/env";
+const STATIC_PATHS = [
+  "/",
+  "/blog",
+  ...topics.map((topic) => `/topics/${topic.slug}`),
+  "/glossary",
+  "/about",
+  "/newsletter",
+];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const siteUrl = getSiteUrl();
+  const posts = await getAllPosts();
 
-  try {
-    return await generateBlogSitemap();
-  } catch {
-    const { posts } = await getPosts({ limit: 1000 });
-    return posts.map((post) => ({
-      url: `${siteUrl}/blog/${post.slug}`,
-      lastModified: post.publishDate,
-    }));
-  }
+  return [
+    ...STATIC_PATHS.map((path) => ({
+      url: absoluteUrl(path),
+      lastModified: site.contentUpdated,
+    })),
+    ...posts.map((post) => ({
+      url: absoluteUrl(`/blog/${post.slug}`),
+      lastModified: getModifiedDate(post),
+    })),
+  ];
 }

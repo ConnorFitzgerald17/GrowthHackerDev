@@ -5,23 +5,24 @@ export type PostSummary = {
   title: string;
   excerpt: string;
   publishDate: string;
+  updatedDate?: string;
   readingTime: number;
   heroImage?: string;
+  heroImageSize?: { width: number; height: number };
   tags: string[];
 };
 
 export type PostDetail = PostSummary & {
-  author?: { name: string; image?: string };
+  author?: { name: string };
   html?: string;
   markdown?: string;
+  wordCount?: number;
   faq?: Array<{ question: string; answer: string }>;
   relatedPosts?: PostSummary[];
   metadata?: {
     title?: string;
     description?: string;
     ogImageUrl?: string;
-    canonicalUrl?: string;
-    jsonLd?: Record<string, unknown>;
   };
 };
 
@@ -32,6 +33,9 @@ export type BrandingPolicy = {
 export type PostListingResult = {
   posts: PostSummary[];
   nextCursor?: string | null;
+  /** Published posts across all pages, when the API reports it. */
+  total?: number;
+  totalPages?: number;
 };
 
 export type PostMetadataResult = Metadata;

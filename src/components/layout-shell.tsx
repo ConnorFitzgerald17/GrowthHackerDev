@@ -3,55 +3,55 @@ import Link from "next/link";
 
 import { AutoBlogWriterAttributionLink } from "@/components/autoblogwriter-attribution-link";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { topics } from "@/content/topics";
 import { AUTOBLOGWRITER_REFERRAL_URL } from "@/lib/constants";
+import { site } from "@/lib/site";
+
+function Wordmark() {
+  return (
+    <Link href="/" className="inline-flex min-h-11 items-center gap-1.5 text-lg font-bold tracking-[-0.045em] sm:text-xl">
+      <Image src="/logo2.png" alt="" width={40} height={40} className="size-9 sm:size-10" />
+      GrowthHackerDev
+    </Link>
+  );
+}
+
+const navLink = "inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:text-accent hover:underline";
+
+const primaryLinks = [
+  { href: "/blog", label: "Blog" },
+  { href: "/blog#topics", label: "Topics" },
+  { href: "/newsletter", label: "Newsletter" },
+  { href: "/about", label: "About" },
+];
+
+const footerLinks = [
+  { href: "/blog", label: "Blog" },
+  { href: "/glossary", label: "Glossary" },
+  { href: "/newsletter", label: "Newsletter" },
+  { href: "/about", label: "About" },
+];
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-line/70 bg-background/85 backdrop-blur-lg">
-      <div className="mx-auto flex min-h-[4.5rem] w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
-        <div className="flex items-center gap-4 sm:gap-6">
-          <Link
-            href="/"
-            className="group inline-flex cursor-pointer items-center gap-2 rounded-full border border-line/70 bg-surface px-2.5 py-1.5 transition-colors duration-200 hover:border-accent/60 hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            <span className="inline-flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-surface-alt">
-              <Image
-                src="/logo2.png"
-                alt="GrowthHackerDev logo"
-                width={28}
-                height={28}
-                className="h-7 w-7 object-cover"
-                priority
-              />
-            </span>
-            <span className="hidden pr-2 text-sm font-semibold tracking-[0.07em] text-foreground sm:inline-block sm:text-base">
-              GrowthHackerDev
-            </span>
-          </Link>
-
-          <nav className="hidden items-center gap-5 md:flex">
-            <Link
-              href="/blog"
-              className="cursor-pointer text-sm font-semibold text-muted transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              Archive
-            </Link>
-            <Link
-              href="/newsletter"
-              className="cursor-pointer text-sm font-semibold text-muted transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              Newsletter
-            </Link>
-          </nav>
-        </div>
-
-        <div className="flex items-center gap-2 sm:gap-3">
+    <header className="border-b border-line">
+      <a href="#content" className="ghd-button absolute top-3 left-4 z-50 -translate-y-[200%] focus:translate-y-0">
+        Skip to content
+      </a>
+      <div className="ghd-shell flex flex-wrap items-center justify-between gap-x-4 pt-2 [reading-flow:flex-visual] sm:min-h-20 sm:pb-2">
+        <Wordmark />
+        <nav aria-label="Primary" className="order-last flex w-full flex-wrap items-center justify-between gap-x-3 text-sm sm:order-none sm:ml-auto sm:w-auto sm:gap-x-5 md:gap-x-6">
+          {primaryLinks.map(({ href, label }) => (
+            <Link key={href} href={href} className={navLink}>{label}</Link>
+          ))}
+        </nav>
+        <div className="flex items-center gap-4">
           <ThemeToggle />
-          <Link
-            href="/newsletter"
-            className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full border border-accent/40 bg-accent-soft px-4 text-sm font-semibold text-foreground transition-colors duration-200 hover:border-accent hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            Subscribe
+          <Link href="/newsletter" className="ghd-button hidden lg:inline-flex">
+            Join the waitlist
+            <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6">
+              <path d="M3 13 13 3M3 3h10v10" />
+            </svg>
           </Link>
         </div>
       </div>
@@ -61,42 +61,52 @@ export function Header() {
 
 export function Footer() {
   return (
-    <footer className="mt-auto border-t border-line/70 bg-surface/65">
-      <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 py-10 sm:flex-row sm:items-center sm:px-8">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-surface-alt">
-            <Image
-              src="/logo2.png"
-              alt="GrowthHackerDev logo"
-              width={24}
-              height={24}
-              className="h-6 w-6 object-cover"
-            />
-          </span>
-          <div className="space-y-1">
-            <p className="text-sm font-semibold tracking-[0.06em] text-foreground">GrowthHackerDev</p>
-            <p className="text-sm text-muted">© {new Date().getFullYear()} GrowthHackerDev. Built for technical operators.</p>
-          </div>
+    <footer className="mt-auto border-t border-line bg-surface-alt">
+      <div className="ghd-shell grid grid-cols-[1.35fr_1fr] gap-x-5 gap-y-7 py-8 sm:grid-cols-2 sm:gap-8 sm:py-10 lg:grid-cols-[1.6fr_1fr_1fr]">
+        <div className="col-span-2 lg:col-span-1">
+          <Wordmark />
+          <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted">
+            Growth engineering playbooks for developers and technical founders.
+          </p>
+          <p className="mt-2 text-sm text-muted">© {new Date().getFullYear()} GrowthHackerDev</p>
+          <p className="mt-2 text-sm text-muted">
+            Designed by{" "}
+            <a
+              href={site.designCredit.url}
+              target="_blank"
+              rel="noopener"
+              className="ghd-inline-link font-semibold"
+            >
+              {site.designCredit.name}
+            </a>
+          </p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-5">
-          <Link
-            href="/blog"
-            className="cursor-pointer text-sm font-medium text-muted transition-colors duration-200 hover:text-foreground"
-          >
-            Archive
-          </Link>
-          <Link
-            href="/newsletter"
-            className="cursor-pointer text-sm font-medium text-muted transition-colors duration-200 hover:text-foreground"
-          >
-            Newsletter
-          </Link>
-          <AutoBlogWriterAttributionLink
-            href={AUTOBLOGWRITER_REFERRAL_URL}
-            className="text-sm font-semibold text-accent transition-colors duration-200 hover:text-foreground"
-          />
-        </div>
+        <nav aria-label="Topics" className="text-sm">
+          <p className="ghd-eyebrow">Topics</p>
+          <ul className="mt-2">
+            {topics.map((topic) => (
+              <li key={topic.slug}>
+                <Link href={`/topics/${topic.slug}`} className={navLink}>{topic.name}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <nav aria-label="Footer" className="text-sm">
+          <p className="ghd-eyebrow">Site</p>
+          <ul className="mt-2">
+            {footerLinks.map(({ href, label }) => (
+              <li key={href}>
+                <Link href={href} className={navLink}>{label}</Link>
+              </li>
+            ))}
+            <li>
+              <a href="/rss.xml" className={navLink}>RSS</a>
+            </li>
+            <li>
+              <AutoBlogWriterAttributionLink href={AUTOBLOGWRITER_REFERRAL_URL} className="ghd-link" />
+            </li>
+          </ul>
+        </nav>
       </div>
     </footer>
   );

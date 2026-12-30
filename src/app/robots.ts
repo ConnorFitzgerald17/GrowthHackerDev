@@ -1,25 +1,29 @@
 import type { MetadataRoute } from "next";
 
-import { generateBlogRobots } from "@autoblogwriter/sdk/next";
+import { absoluteUrl } from "@/lib/seo";
 
-import { getSiteUrl } from "@/lib/env";
+/** Named so that a later blanket block does not shut AI search out by accident. */
+const AI_USER_AGENTS = [
+  "OAI-SearchBot",
+  "ChatGPT-User",
+  "GPTBot",
+  "ClaudeBot",
+  "Claude-SearchBot",
+  "Claude-User",
+  "PerplexityBot",
+  "Perplexity-User",
+  "Google-Extended",
+  "Applebot-Extended",
+  "CCBot",
+];
 
 export default function robots(): MetadataRoute.Robots {
-  try {
-    return generateBlogRobots();
-  } catch {
-    const siteUrl = getSiteUrl();
-    return {
-      rules: [
-        { userAgent: "*", allow: "/" },
-        { userAgent: "GPTBot", allow: "/" },
-        { userAgent: "Claude-Web", allow: "/" },
-        { userAgent: "anthropic-ai", allow: "/" },
-        { userAgent: "PerplexityBot", allow: "/" },
-        { userAgent: "cohere-ai", allow: "/" },
-        { userAgent: "Applebot-Extended", allow: "/" },
-      ],
-      sitemap: `${siteUrl}/sitemap.xml`,
-    };
-  }
+  return {
+    rules: [
+      { userAgent: "*", allow: "/", disallow: "/api/" },
+      // A named group replaces the "*" group for that crawler, so repeat the rule.
+      { userAgent: AI_USER_AGENTS, allow: "/", disallow: "/api/" },
+    ],
+    sitemap: absoluteUrl("/sitemap.xml"),
+  };
 }
