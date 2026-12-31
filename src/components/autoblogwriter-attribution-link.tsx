@@ -18,7 +18,7 @@ export function AutoBlogWriterAttributionLink({
     <a
       href={href}
       target="_blank"
-      rel="noopener noreferrer"
+      rel="sponsored noopener"
       className={className}
       onClick={() => {
         trackEvent(analyticsEvents.AUTOBLOGWRITER_OUTBOUND_CLICKED, { href });

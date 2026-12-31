@@ -2,9 +2,6 @@
 
 import {
   useEffect,
-  useMemo,
-  useState,
-  useRef,
   useSyncExternalStore,
   type ReactElement,
 } from "react";
@@ -13,7 +10,6 @@ import {
   THEME_STORAGE_KEY,
   type ThemeMode,
   isThemeMode,
-  validThemeModes,
 } from "@/lib/theme";
 
 const OPTIONS: Array<{ value: ThemeMode; label: string; icon: ReactElement }> = [
@@ -69,134 +65,79 @@ function applyTheme(mode: ThemeMode) {
 }
 
 function subscribe(onStoreChange: () => void) {
-  if (typeof window === "undefined") {
-    return () => { };
-  }
-
   const handleStorage = (event: StorageEvent) => {
     if (event.key === THEME_STORAGE_KEY || event.key === null) {
       onStoreChange();
     }
   };
 
-  const handleThemeModeChange = () => {
-    onStoreChange();
-  };
-
   window.addEventListener("storage", handleStorage);
-  window.addEventListener(THEME_MODE_EVENT, handleThemeModeChange);
+  window.addEventListener(THEME_MODE_EVENT, onStoreChange);
 
   return () => {
     window.removeEventListener("storage", handleStorage);
-    window.removeEventListener(THEME_MODE_EVENT, handleThemeModeChange);
+    window.removeEventListener(THEME_MODE_EVENT, onStoreChange);
   };
 }
 
+function setMode(mode: ThemeMode) {
+  localStorage.setItem(THEME_STORAGE_KEY, mode);
+  window.dispatchEvent(new Event(THEME_MODE_EVENT));
+}
+
 export function ThemeToggle() {
-  const mode = useSyncExternalStore(subscribe, getStoredMode, () => "system") as ThemeMode;
+  const mode = useSyncExternalStore(subscribe, getStoredMode, (): ThemeMode => "system");
 
   useEffect(() => {
-    applyTheme(mode);
+    // The first hydration snapshot is "system" even if the init script read an override.
+    applyTheme(getStoredMode());
+    if (mode !== "system") return;
 
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const listener = () => {
-      if ((localStorage.getItem(THEME_STORAGE_KEY) ?? "system") === "system") {
-        applyTheme("system");
-      }
-    };
-
+    const listener = () => applyTheme("system");
     media.addEventListener("change", listener);
     return () => media.removeEventListener("change", listener);
   }, [mode]);
-
-  const value = useMemo(() => (validThemeModes.includes(mode) ? mode : "system"), [mode]);
-
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const activeOption = OPTIONS.find((o) => o.value === value) || OPTIONS[2];
 
   return (
     <>
       <div
         role="radiogroup"
         aria-label="Theme mode"
-        className="hidden sm:inline-flex items-center gap-1 rounded-full border border-line/80 bg-surface p-1"
+        className="hidden items-center rounded-md border border-line p-0.5 md:flex"
       >
-        {OPTIONS.map((option) => {
-          const active = option.value === value;
-
-          return (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              onClick={() => {
-                localStorage.setItem(THEME_STORAGE_KEY, option.value);
-                window.dispatchEvent(new Event(THEME_MODE_EVENT));
-                applyTheme(option.value);
-              }}
-              className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background ${active
-                  ? "bg-accent text-accent-foreground shadow-sm"
-                  : "text-muted hover:bg-surface-alt hover:text-foreground"
-                }`}
-            >
+        {OPTIONS.map((option) => (
+          <label key={option.value} className="relative cursor-pointer" title={option.label}>
+            <input
+              type="radio"
+              name="theme"
+              value={option.value}
+              checked={mode === option.value}
+              onChange={() => setMode(option.value)}
+              className="peer sr-only"
+            />
+            <span className="flex size-9 items-center justify-center rounded-sm text-muted transition-colors hover:text-foreground peer-checked:bg-accent peer-checked:text-accent-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
               {option.icon}
-              <span>{option.label}</span>
-            </button>
-          );
-        })}
+              <span className="sr-only">{option.label}</span>
+            </span>
+          </label>
+        ))}
       </div>
-
-      <div className="relative sm:hidden" ref={dropdownRef}>
-        <button
-          type="button"
-          onClick={() => setIsOpen(!isOpen)}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line/80 bg-surface text-foreground transition-colors hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          aria-label="Toggle theme"
+      <label className="relative flex h-11 w-9 items-center justify-center rounded-md text-foreground focus-within:outline-2 focus-within:outline-accent md:hidden">
+        {OPTIONS.find((option) => option.value === mode)?.icon}
+        <select
+          aria-label="Theme mode"
+          value={mode}
+          className="absolute inset-0 size-full cursor-pointer opacity-0"
+          onChange={(event) => {
+            if (isThemeMode(event.target.value)) setMode(event.target.value);
+          }}
         >
-          {activeOption.icon}
-        </button>
-
-        {isOpen && (
-          <div className="absolute right-0 top-[calc(100%+0.5rem)] z-50 flex w-36 flex-col overflow-hidden rounded-xl border border-line bg-surface p-1 shadow-lg motion-enter">
-            {OPTIONS.map((option) => {
-              const active = option.value === value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    localStorage.setItem(THEME_STORAGE_KEY, option.value);
-                    window.dispatchEvent(new Event(THEME_MODE_EVENT));
-                    applyTheme(option.value);
-                    setIsOpen(false);
-                  }}
-                  className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none ${active
-                      ? "bg-accent/10 text-accent font-semibold"
-                      : "text-muted hover:bg-surface-alt hover:text-foreground"
-                    }`}
-                >
-                  {option.icon}
-                  <span>{option.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
+          {OPTIONS.map(({ value, label }) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
+        </select>
+      </label>
     </>
   );
 }

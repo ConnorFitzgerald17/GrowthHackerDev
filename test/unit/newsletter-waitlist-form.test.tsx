@@ -32,9 +32,16 @@ describe("NewsletterWaitlistForm", () => {
     fireEvent.change(screen.getByRole("textbox", { name: /Email address/i }), {
       target: { value: "not-an-email" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Reserve your spot/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Join the waitlist/i }));
 
-    expect(await screen.findByText("Enter a valid email address.")).toBeInTheDocument();
+    const input = screen.getByRole("textbox");
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription(/Enter a valid email address/);
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a valid email address.");
+    fireEvent.change(input, { target: { value: "user@example.com" } });
+    expect(input).toHaveAttribute("aria-invalid", "false");
+    expect(screen.getByRole("alert")).toBeEmptyDOMElement();
   });
 
   it("tracks and identifies on valid submit", async () => {
@@ -43,7 +50,7 @@ describe("NewsletterWaitlistForm", () => {
     fireEvent.change(screen.getByRole("textbox", { name: /Email address/i }), {
       target: { value: "USER@Example.com " },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Reserve your spot/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Join the waitlist/i }));
 
     await waitFor(() => {
       expect(identifyMock).toHaveBeenCalledWith("user@example.com", {
@@ -59,9 +66,9 @@ describe("NewsletterWaitlistForm", () => {
         source: "newsletter_page",
       }),
     );
-    expect(
-      screen.getByText("You are on the list. We will reach out at launch."),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "You are on the waitlist for the newsletter launch.",
+    );
   });
 
   it("shows fallback error if tracking fails", async () => {
@@ -76,10 +83,12 @@ describe("NewsletterWaitlistForm", () => {
     fireEvent.change(screen.getByRole("textbox", { name: /Email address/i }), {
       target: { value: "user@example.com" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Reserve your spot/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Join the waitlist/i }));
 
-    expect(
-      await screen.findByText("We could not reserve your spot right now. Please try again."),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "We could not add you to the waitlist right now. Please try again.",
+    );
+    expect(screen.getByRole("textbox")).toHaveAttribute("aria-invalid", "false");
+    expect(screen.getByRole("textbox")).toHaveValue("user@example.com");
   });
 });

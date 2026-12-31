@@ -8,20 +8,24 @@ vi.mock("@/lib/posthog", () => ({
   trackEvent: vi.fn(),
 }));
 
+vi.mock("@/lib/autoblogwriter", () => ({
+  getAllPosts: vi.fn(async () => []),
+}));
+
 const { default: NewsletterPage } = await import("@/app/newsletter/page");
 
 describe("/newsletter page", () => {
-  it("renders coming soon waitlist content and form controls", () => {
-    render(<NewsletterPage />);
+  it("renders coming soon waitlist content and form controls", async () => {
+    render(await NewsletterPage());
 
     expect(screen.getByText(/Coming soon/i)).toBeInTheDocument();
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /Reserve your spot in the GrowthHackerDev newsletter/i,
+        name: /growth engineering newsletter for developers/i,
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /Email address/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Reserve your spot/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Join the waitlist/i })).toBeInTheDocument();
   });
 });

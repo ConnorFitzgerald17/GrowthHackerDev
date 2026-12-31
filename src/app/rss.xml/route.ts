@@ -1,28 +1,40 @@
 import RSS from "rss";
 
-import { getPosts } from "@/lib/autoblogwriter";
-import { getSiteUrl } from "@/lib/env";
+import { getAllPosts, getPostBySlug } from "@/lib/autoblogwriter";
+import { absoluteUrl } from "@/lib/seo";
+import { site } from "@/lib/site";
+
+/** Newest posts carry the full article. Each one costs an API read, so older ones do not. */
+const FULL_CONTENT_ITEMS = 20;
 
 export async function GET(): Promise<Response> {
-  const siteUrl = getSiteUrl();
-  const { posts } = await getPosts({ limit: 100 });
+  const posts = (await getAllPosts()).slice(0, 100);
+  const details = await Promise.all(
+    posts.slice(0, FULL_CONTENT_ITEMS).map((post) => getPostBySlug(post.slug)),
+  );
 
   const feed = new RSS({
-    title: "GrowthHackerDev",
-    description:
-      "Growth engineering playbooks for developers shipping software products.",
-    site_url: siteUrl,
-    feed_url: `${siteUrl}/rss.xml`,
-    language: "en",
+    title: site.name,
+    description: site.description,
+    site_url: absoluteUrl("/"),
+    feed_url: absoluteUrl("/rss.xml"),
+    language: site.language,
   });
 
-  posts.forEach((post) => {
+  posts.forEach((post, index) => {
+    const html = details[index]?.html;
+    const url = absoluteUrl(`/blog/${post.slug}`);
+
     feed.item({
       title: post.title,
       description: post.excerpt,
-      url: `${siteUrl}/blog/${post.slug}`,
+      url,
+      guid: url,
+      author: site.author.name,
       date: post.publishDate,
       categories: post.tags,
+      enclosure: post.heroImage ? { url: post.heroImage } : undefined,
+      custom_elements: html ? [{ "content:encoded": { _cdata: html } }] : [],
     });
   });
 

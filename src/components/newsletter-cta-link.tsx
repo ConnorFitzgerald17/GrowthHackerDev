@@ -14,7 +14,7 @@ type NewsletterCtaLinkProps = {
 export function NewsletterCtaLink({
   href = "/newsletter",
   className,
-  label = "Reserve your spot",
+  label = "Join the newsletter waitlist",
 }: NewsletterCtaLinkProps) {
   return (
     <Link

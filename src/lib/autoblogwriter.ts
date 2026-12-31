@@ -6,10 +6,11 @@ import {
   renderMarkdownToHtml,
   type BlogPost,
 } from "@autoblogwriter/sdk";
-import { generatePostMetadata } from "@autoblogwriter/sdk/next";
-import type { Metadata } from "next";
 
-import { getSiteUrl } from "@/lib/env";
+import { buildMetadata } from "@/lib/seo";
+import { site } from "@/lib/site";
+import { getModifiedDate } from "@/lib/structured-data";
+import { getPrimaryTopic } from "@/lib/topics";
 import type {
   BrandingPolicy,
   PostDetail,
@@ -19,7 +20,8 @@ import type {
 } from "@/types/blog";
 
 const DEFAULT_REVALIDATE_SECONDS = 300;
-const DEFAULT_AUTHOR = "GrowthHackerDev";
+const ALL_POSTS_PAGE_SIZE = 50;
+const MAX_POST_PAGES = 100;
 
 function getClientConfigOrNull() {
   try {
@@ -30,13 +32,21 @@ function getClientConfigOrNull() {
 }
 
 function toSummary(post: BlogPost): PostSummary {
+  const hero = post.images?.hero;
+  const heroImage = post.metadata?.heroImageUrl ?? hero?.url;
+
   return {
     slug: post.slug,
     title: post.title,
     excerpt: post.excerpt ?? "",
     publishDate: post.publishedAt ?? post.updatedAt,
+    updatedDate: post.updatedAt,
     readingTime: post.metadata?.readingTimeMinutes ?? 5,
-    heroImage: post.metadata?.heroImageUrl ?? post.images?.hero?.url,
+    heroImage,
+    heroImageSize:
+      hero?.width && hero.height && hero.url === heroImage
+        ? { width: hero.width, height: hero.height }
+        : undefined,
     tags: post.categories ?? [],
   };
 }
@@ -46,8 +56,9 @@ function toDetail(post: BlogPost): PostDetail {
 
   return {
     ...summary,
-    author: { name: DEFAULT_AUTHOR },
+    author: { name: site.author.name },
     markdown: post.content,
+    wordCount: post.metadata?.wordCount,
     html: renderMarkdownToHtml(post.content),
     faq: post.faq?.items ?? [],
     relatedPosts:
@@ -63,8 +74,6 @@ function toDetail(post: BlogPost): PostDetail {
       title: post.seo?.title ?? post.title,
       description: post.seo?.description ?? post.excerpt ?? "",
       ogImageUrl: post.metadata?.ogImageUrl,
-      canonicalUrl: post.metadata?.canonicalUrl,
-      jsonLd: post.metadata?.jsonLd,
     },
   };
 }
@@ -91,10 +100,29 @@ export async function getPosts(options?: {
     return {
       posts: response.posts.map(toSummary),
       nextCursor: response.nextCursor ?? null,
+      total: response.pagination?.total,
+      totalPages: response.pagination?.totalPages,
     };
   } catch {
     return { posts: [], nextCursor: null };
   }
+}
+
+/** Every published post, newest first as the API returns them. */
+export async function getAllPosts(): Promise<PostSummary[]> {
+  const posts: PostSummary[] = [];
+  let cursor: string | undefined;
+
+  for (let page = 0; page < MAX_POST_PAGES; page += 1) {
+    const result = await getPosts({ cursor, limit: ALL_POSTS_PAGE_SIZE });
+    posts.push(...result.posts);
+    if (!result.nextCursor) {
+      break;
+    }
+    cursor = result.nextCursor;
+  }
+
+  return posts;
 }
 
 export async function getPostBySlug(slug: string): Promise<PostDetail | null> {
@@ -148,54 +176,36 @@ export async function getBrandingPolicy(): Promise<BrandingPolicy> {
 }
 
 export async function getPostMetadata(slug: string): Promise<PostMetadataResult> {
-  const siteUrl = getSiteUrl();
-
-  try {
-    const sdkMeta = await generatePostMetadata(slug);
+  const post = await getPostBySlug(slug);
+  if (!post) {
     return {
-      ...sdkMeta,
-      alternates: {
-        ...sdkMeta.alternates,
-        canonical: `${siteUrl}/blog/${slug}`,
-      },
-    } satisfies Metadata;
-  } catch {
-    const post = await getPostBySlug(slug);
-    if (!post) {
-      return {
-        title: "Post not found | GrowthHackerDev",
-        description: "This article could not be found.",
-      };
-    }
-
-    return {
-      title: post.metadata?.title ?? post.title,
-      description: post.metadata?.description ?? post.excerpt,
-      alternates: {
-        canonical: post.metadata?.canonicalUrl ?? `${siteUrl}/blog/${slug}`,
-      },
-      openGraph: {
-        title: post.metadata?.title ?? post.title,
-        description: post.metadata?.description ?? post.excerpt,
-        url: `${siteUrl}/blog/${slug}`,
-        images: post.metadata?.ogImageUrl
-          ? [{ url: post.metadata.ogImageUrl }]
-          : undefined,
-        type: "article",
-      },
-      twitter: {
-        card: "summary_large_image",
-        title: post.metadata?.title ?? post.title,
-        description: post.metadata?.description ?? post.excerpt,
-        images: post.metadata?.ogImageUrl ? [post.metadata.ogImageUrl] : undefined,
-      },
-      robots: {
-        index: true,
-        follow: true,
-        googleBot: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large" },
-      },
-    } satisfies Metadata;
+      title: "Page not found",
+      description: "This guide is missing or no longer published.",
+    };
   }
+
+  const image = post.metadata?.ogImageUrl ?? post.heroImage;
+
+  return buildMetadata({
+    // The layout template adds the brand, so drop it if the post title has it too.
+    title: (post.metadata?.title || post.title).replace(/\s*\|\s*GrowthHackerDev\s*$/i, ""),
+    description: post.metadata?.description || post.excerpt,
+    path: `/blog/${slug}`,
+    image: image
+      ? {
+          url: image,
+          alt: post.title,
+          ...(image === post.heroImage ? post.heroImageSize : {}),
+        }
+      : undefined,
+    article: {
+      publishedTime: post.publishDate,
+      modifiedTime: getModifiedDate(post),
+      section: getPrimaryTopic(post)?.name,
+      tags: post.tags,
+    },
+    alternateTypes: { "text/markdown": `/blog/${slug}/md` },
+  });
 }
 
 export function getCacheTags(): {
@@ -210,41 +220,6 @@ export function getCacheTags(): {
     post: cfg.tags.post,
     sitemap: cfg.tags.sitemap,
     workspaceSlug: cfg.workspaceSlug,
-  };
-}
-
-export function buildBlogPostingJsonLd(post: PostDetail): Record<string, unknown> {
-  const siteUrl = getSiteUrl();
-  return {
-    "@context": "https://schema.org",
-    "@type": "BlogPosting",
-    headline: post.title,
-    description: post.excerpt,
-    datePublished: post.publishDate,
-    dateModified: post.publishDate,
-    author: {
-      "@type": "Person",
-      name: post.author?.name ?? DEFAULT_AUTHOR,
-    },
-    image: post.heroImage,
-    url: `${siteUrl}/blog/${post.slug}`,
-  };
-}
-
-export function buildFaqJsonLd(
-  faqItems: Array<{ question: string; answer: string }>,
-): Record<string, unknown> {
-  return {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: faqItems.map((item) => ({
-      "@type": "Question",
-      name: item.question,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: item.answer,
-      },
-    })),
   };
 }
 

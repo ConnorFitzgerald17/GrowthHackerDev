@@ -61,6 +61,29 @@ describe("ThemeToggle", () => {
     });
   });
 
+  it("keeps the compact picker and radios in sync with system changes", () => {
+    const { mediaQuery, listeners } = createMatchMedia(true);
+    vi.stubGlobal("matchMedia", vi.fn(() => mediaQuery));
+    render(<ThemeToggle />);
+
+    const picker = screen.getByRole("combobox", { name: "Theme mode" });
+    expect(picker).toHaveValue("system");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+
+    fireEvent.change(picker, { target: { value: "light" } });
+    expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(localStorage.getItem("theme")).toBe("light");
+    expect(listeners.size).toBe(0);
+
+    fireEvent.click(screen.getByRole("radio", { name: "System" }));
+    expect(picker).toHaveValue("system");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    Object.assign(mediaQuery, { matches: false });
+    listeners.forEach((listener) => listener({ matches: false } as MediaQueryListEvent));
+    expect(document.documentElement.dataset.theme).toBe("light");
+  });
+
   it("updates theme and localStorage when selecting dark", async () => {
     render(<ThemeToggle />);
 
